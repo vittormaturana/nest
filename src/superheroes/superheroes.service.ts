@@ -1,26 +1,45 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateSuperheroDto } from './dto/create-superhero.dto';
 import { UpdateSuperheroDto } from './dto/update-superhero.dto';
 
 @Injectable()
 export class SuperheroesService {
-  create(createSuperheroDto: CreateSuperheroDto) {
-    return 'This action adds a new superhero';
+  constructor(private readonly prisma: PrismaService) { }
+
+  async create(createSuperheroDto: CreateSuperheroDto) {
+    return this.prisma.superhero.create({
+      data: createSuperheroDto
+    });
   }
 
-  findAll() {
-    return `This action returns all superheroes`;
+  async findAll() {
+    return this.prisma.superhero.findMany()
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} superhero`;
+  async findOne(id: number) {
+    const superhero = await this.prisma.superhero.findUnique({
+      where: { id }
+    })
+    if (!superhero) {
+      throw new NotFoundException(`Super-herói com ID ${id} não encontrado.`)
+    }
+    return superhero
   }
 
-  update(id: number, updateSuperheroDto: UpdateSuperheroDto) {
-    return `This action updates a #${id} superhero`;
+  async update(id: number, updateSuperheroDto: UpdateSuperheroDto) {
+    await this.findOne(id)
+
+    return this.prisma.superhero.update({
+      where: { id },
+      data: UpdateSuperheroDto
+    })
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} superhero`;
+  async remove(id: number) {
+    await this.findOne(id)
+
+    return this.prisma.superhero.delete({
+      where: { id }
+    })
   }
 }
